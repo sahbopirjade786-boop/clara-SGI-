@@ -145,10 +145,18 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
           className="pointer-events-none"
         />
 
-        {/* Central clickable control node */}
+        {/* Central clickable control node with dynamic neon glowing lightning boundaries */}
         <button
           onClick={onToggleListening}
-          className="absolute z-10 w-20 h-20 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-2xl flex flex-col items-center justify-center text-white hover:scale-105 active:scale-95 transition-all group focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={`absolute z-10 w-20 h-20 rounded-full bg-slate-900/95 flex flex-col items-center justify-center text-white hover:scale-105 active:scale-95 transition-all group focus:outline-none ${
+            voiceState === 'listening'
+              ? 'border-2 border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.85),inset_0_0_14px_rgba(52,211,153,0.4)] animate-pulse'
+              : voiceState === 'thinking'
+              ? 'border-2 border-pink-400 shadow-[0_0_24px_rgba(244,63,94,0.85),inset_0_0_14px_rgba(244,63,94,0.4)]'
+              : voiceState === 'speaking'
+              ? 'border-2 border-cyan-400 shadow-[0_0_24px_rgba(6,182,212,0.85),inset_0_0_14px_rgba(6,182,212,0.4)]'
+              : 'border-2 border-indigo-500/80 shadow-[0_0_18px_rgba(99,102,241,0.65),inset_0_0_10px_rgba(99,102,241,0.25)] hover:border-cyan-400 hover:shadow-[0_0_26px_rgba(6,182,212,0.8)]'
+          }`}
           title={voiceState === 'listening' ? 'Click to stop listening' : 'Click to speak to Clara'}
         >
           {voiceState === 'listening' ? (
@@ -168,7 +176,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
             </div>
           ) : (
             <div className="flex flex-col items-center">
-              <Mic className="w-6 h-6 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
+              <Mic className="w-6 h-6 text-indigo-400 group-hover:text-cyan-300 transition-colors" />
               <span className="text-[10px] text-slate-300 font-medium mt-0.5">Tap to Talk</span>
             </div>
           )}
@@ -178,13 +186,13 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       {/* Transcript or Status Callout */}
       <div className="mt-2 text-center max-w-md w-full">
         {transcript ? (
-          <p className="text-sm text-indigo-300 bg-indigo-950/40 border border-indigo-900/60 rounded-lg px-3 py-1.5 inline-block animate-fade-in">
+          <p className="text-sm text-cyan-200 bg-slate-950/90 border border-cyan-400/80 shadow-[0_0_15px_rgba(6,182,212,0.4)] rounded-xl px-3.5 py-1.5 inline-block animate-fade-in font-medium">
             "{transcript}"
           </p>
         ) : (
           <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
             {isWakeWordEnabled ? (
-              <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+              <span className="flex items-center gap-1.5 text-emerald-400 font-medium bg-emerald-950/60 border border-emerald-500/60 px-2.5 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.3)]">
                 <Radio className="w-3.5 h-3.5 animate-pulse" />
                 Listening for "Hey Clara"
               </span>

@@ -13,6 +13,7 @@ import {
   ExternalLink,
   ChevronRight
 } from 'lucide-react';
+import { rasterizeSvgToDataUrl } from '../utils/imageOptimizer';
 
 interface MediaPermissionGuideModalProps {
   isOpen: boolean;
@@ -76,7 +77,7 @@ export const MediaPermissionGuideModal: React.FC<MediaPermissionGuideModalProps>
         <text x="50" y="195" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold">OCR & Multimodal Inspection Test:</text>
         <text x="50" y="225" fill="#cbd5e1" font-family="monospace" font-size="12">STATUS: 200 OK | INLINE DATA: Active</text>
         <text x="50" y="250" fill="#cbd5e1" font-family="monospace" font-size="12">PROTOCOL: Error Handling & Media Permission Protocol</text>
-        <text x="50" y="275" fill="#38bdf8" font-family="monospace" font-size="12">ROLE: Clara AI Cloud Assistant for Zain</text>
+        <text x="50" y="275" fill="#38bdf8" font-family="monospace" font-size="12">ROLE: Clara ZI (Zeta Intelligent) Cloud Assistant for Zain</text>
       </svg>`,
       fileName: 'architecture-diagram-sample.svg'
     },
@@ -102,10 +103,17 @@ export const MediaPermissionGuideModal: React.FC<MediaPermissionGuideModalProps>
     }
   ];
 
-  const handlePickSample = (sample: typeof samplePresets[0]) => {
-    const base64 = `data:image/svg+xml;base64,${btoa(sample.svg)}`;
-    if (onSelectSampleImage) {
-      onSelectSampleImage(base64, sample.fileName, 'image/svg+xml');
+  const handlePickSample = async (sample: typeof samplePresets[0]) => {
+    try {
+      const pngBase64 = await rasterizeSvgToDataUrl(sample.svg, 800, 500);
+      if (onSelectSampleImage) {
+        onSelectSampleImage(pngBase64, sample.fileName.replace(/\.svg$/, '.png'), 'image/png');
+      }
+    } catch {
+      const base64 = `data:image/svg+xml;base64,${btoa(sample.svg)}`;
+      if (onSelectSampleImage) {
+        onSelectSampleImage(base64, sample.fileName, 'image/png');
+      }
     }
     onClose();
   };
@@ -380,7 +388,7 @@ export const MediaPermissionGuideModal: React.FC<MediaPermissionGuideModalProps>
         {/* Footer */}
         <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
-            Clara AI Multimodal Perception · Always ready for Zain
+            Clara ZI (Zeta Intelligent) Multimodal Perception · Always ready for Zain
           </span>
           <button
             onClick={onClose}

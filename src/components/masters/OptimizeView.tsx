@@ -57,19 +57,22 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
     <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
       
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/90 border-2 border-emerald-500/60 rounded-2xl p-5 shadow-[0_0_24px_rgba(16,185,129,0.3)]">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-emerald-950 border border-emerald-700/60 flex items-center justify-center text-emerald-400">
-            <Zap className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-emerald-950/90 border-2 border-emerald-400/80 flex items-center justify-center text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.5)]">
+            <Zap className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white">ClaraOptimize (Efficiency Engine)</h2>
-              <span className="text-xs text-emerald-300 bg-emerald-950/80 border border-emerald-800 px-2 py-0.5 rounded font-mono">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <span>ClaraOptimize (Efficiency Engine)</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              </h2>
+              <span className="text-xs text-emerald-300 bg-emerald-950/90 border border-emerald-400/80 px-2 py-0.5 rounded font-mono shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                 High Velocity
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Strips unnecessary filler and formats responses in fast, point-to-point, razor-sharp bullet points.
             </p>
           </div>
@@ -77,8 +80,8 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="text-slate-400">Target Density:</span>
-          <span className="font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/80 px-2.5 py-1 rounded">
-            99%+ Zero Fluff
+          <span className="font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-400/80 px-2.5 py-1 rounded shadow-[0_0_12px_rgba(16,185,129,0.35)]">
+            ⚡ 99%+ Zero Fluff
           </span>
         </div>
       </div>
@@ -89,7 +92,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
           <button
             key={idx}
             onClick={() => { setInputText(s.text); handleRunOptimize(s.text); }}
-            className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-emerald-600 text-left transition-colors flex flex-col justify-between"
+            className="p-3.5 rounded-xl bg-slate-900/70 border border-emerald-500/40 hover:border-emerald-400 hover:shadow-[0_0_16px_rgba(16,185,129,0.35)] text-left transition-all flex flex-col justify-between"
           >
             <div className="font-semibold text-slate-200">⚡ {s.title}</div>
             <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">{s.text}</div>
@@ -98,15 +101,18 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
       </div>
 
       {/* Input Console */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-slate-900/90 border-2 border-emerald-500/50 rounded-2xl p-5 space-y-4 shadow-[0_0_25px_rgba(16,185,129,0.22)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="text-xs font-semibold text-slate-300">Input Text or Query to Distill:</label>
+          <label className="text-xs font-semibold text-slate-300 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            Input Text or Query to Distill:
+          </label>
           <div className="flex items-center gap-2 text-xs">
             <span className="text-slate-400">Format:</span>
             <select
               value={targetGoal}
               onChange={(e) => setTargetGoal(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-emerald-500 text-xs"
+              className="bg-slate-950 border border-emerald-500/40 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-emerald-400 focus:shadow-[0_0_10px_rgba(16,185,129,0.35)] text-xs"
             >
               <option value="Executive Action Directives">Executive Action Directives</option>
               <option value="Point-to-Point Technical Specs">Point-to-Point Technical Specs</option>
@@ -119,7 +125,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
           rows={3}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 leading-relaxed font-mono"
+          className="w-full bg-slate-950/90 border border-emerald-500/40 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-400 focus:shadow-[0_0_14px_rgba(16,185,129,0.3)] leading-relaxed font-mono"
           placeholder="Paste verbose text or prompt..."
         />
 
@@ -127,7 +133,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
           <button
             onClick={() => handleRunOptimize()}
             disabled={isLoading || !inputText.trim()}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 shadow-md shadow-emerald-600/20"
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 border border-emerald-300 text-white rounded-xl text-xs font-semibold transition-all disabled:opacity-50 flex items-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.55)]"
           >
             {isLoading ? (
               <>
@@ -136,7 +142,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
               </>
             ) : (
               <>
-                <Zap className="w-4 h-4" />
+                <Zap className="w-4 h-4 text-emerald-200 animate-pulse" />
                 <span>Optimize & Distill</span>
               </>
             )}
@@ -152,7 +158,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
                   <CheckCircle2 className="w-4 h-4" />
                   ClaraOptimize Point-to-Point Directives
                 </span>
-                <span className="bg-emerald-950/80 border border-emerald-800 text-emerald-300 px-2 py-0.5 rounded text-[10px] font-mono">
+                <span className="bg-emerald-950/80 border border-emerald-400/70 text-emerald-300 px-2 py-0.5 rounded text-[10px] font-mono shadow-[0_0_10px_rgba(16,185,129,0.35)]">
                   Density: {optimizedOutput.score}%
                 </span>
               </div>
@@ -165,7 +171,7 @@ export const OptimizeView: React.FC<OptimizeViewProps> = ({ onSendToChat }) => {
               </button>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950/80 border border-emerald-900/40 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed font-mono">
+            <div className="p-4 rounded-xl bg-slate-950/90 border-2 border-emerald-500/70 shadow-[0_0_22px_rgba(16,185,129,0.35)] text-xs text-slate-200 whitespace-pre-wrap leading-relaxed font-mono">
               {optimizedOutput.text}
             </div>
           </div>

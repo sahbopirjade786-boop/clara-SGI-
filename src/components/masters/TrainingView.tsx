@@ -58,6 +58,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
   const [newTags, setNewTags] = useState('accuracy, direct');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Live Rule Tester State
   const [testPrompt, setTestPrompt] = useState('What is the time?');
@@ -116,7 +117,8 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
         loadRules();
       }
     } catch (err: any) {
-      alert(`Error saving rule: ${err.message}`);
+      setErrorMessage(`Error saving rule: ${err.message}`);
+      setTimeout(() => setErrorMessage(null), 5000);
     } finally {
       setIsSubmitting(false);
     }
@@ -124,32 +126,35 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
 
   // Toggle Rule Status
   const handleToggleRule = async (rule: TrainingRule) => {
+    setErrorMessage(null);
     try {
       await claraApi.updateTrainingRule(rule.id, { enabled: !rule.enabled });
       setRules((prev) =>
         prev.map((r) => (r.id === rule.id ? { ...r, enabled: !r.enabled } : r))
       );
     } catch (err: any) {
-      alert(`Failed to update rule: ${err.message}`);
+      setErrorMessage(`Failed to update rule: ${err.message}`);
+      setTimeout(() => setErrorMessage(null), 5000);
     }
   };
 
   // Delete Rule
   const handleDeleteRule = async (id: string) => {
-    if (!confirm('Are you sure you want to remove this training rule from Infinite Cloud?')) return;
+    setErrorMessage(null);
     try {
       const res = await claraApi.deleteTrainingRule(id);
       if (res.success) {
         setRules((prev) => prev.filter((r) => r.id !== id));
       }
     } catch (err: any) {
-      alert(err.message || 'Cannot delete baseline constitutional rules.');
+      setErrorMessage(err.message || 'Cannot delete baseline constitutional rules.');
+      setTimeout(() => setErrorMessage(null), 5000);
     }
   };
 
   // Reset to Baseline
   const handleResetBaseline = async () => {
-    if (!confirm('Reset training rules to constitutional baseline? Custom rules will be reset.')) return;
+    setErrorMessage(null);
     try {
       const res = await claraApi.resetTrainingRules();
       if (res.success) {
@@ -158,7 +163,8 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
         setTimeout(() => setSuccessMessage(null), 3000);
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to reset rules.');
+      setErrorMessage(err.message || 'Failed to reset rules.');
+      setTimeout(() => setErrorMessage(null), 5000);
     }
   };
 
@@ -169,6 +175,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
 
     setIsTesting(true);
     setTestResult(null);
+    setErrorMessage(null);
     try {
       const res = await claraApi.testTrainingRule({
         prompt: query,
@@ -187,7 +194,8 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
         });
       }
     } catch (err: any) {
-      alert(`Benchmark error: ${err.message}`);
+      setErrorMessage(`Benchmark notice: ${err.message}`);
+      setTimeout(() => setErrorMessage(null), 5000);
     } finally {
       setIsTesting(false);
     }
@@ -218,10 +226,10 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
     <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
       
       {/* Top Banner: Infinite Cloud Training Core */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/60 to-purple-950/50 border border-indigo-900/40 rounded-2xl p-5 md:p-6 shadow-xl shadow-indigo-950/20">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/80 to-purple-950/80 border-2 border-indigo-500/60 rounded-2xl p-5 md:p-6 shadow-[0_0_28px_rgba(99,102,241,0.3)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-0.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-0.5 shadow-[0_0_15px_rgba(99,102,241,0.5)] flex items-center justify-center">
               <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
                 <Cloud className="w-6 h-6 text-indigo-400 animate-pulse" />
               </div>
@@ -314,8 +322,20 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
         </div>
       )}
 
+      {errorMessage && (
+        <div className="bg-amber-950/80 border border-amber-800 text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between text-xs animate-fadeIn">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-400" />
+            <span>{errorMessage}</span>
+          </div>
+          <button onClick={() => setErrorMessage(null)} className="text-amber-400 hover:text-amber-300">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Interactive Sandbox: Live Benchmark & Rule Tester */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 md:p-6 space-y-4">
+      <div className="bg-slate-900/95 border-2 border-indigo-500/50 rounded-2xl p-5 md:p-6 space-y-4 shadow-[0_0_25px_rgba(99,102,241,0.22)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sliders className="w-5 h-5 text-indigo-400" />
@@ -327,7 +347,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
                 setTestPrompt('What is the time?');
                 handleRunBenchmark('What is the time?');
               }}
-              className="px-2.5 py-1 bg-indigo-950/70 border border-indigo-800 text-indigo-300 rounded-md hover:bg-indigo-900"
+              className="px-2.5 py-1 bg-indigo-950/70 border border-indigo-500/60 text-indigo-300 rounded-md hover:bg-indigo-900 shadow-[0_0_8px_rgba(99,102,241,0.25)]"
             >
               Test "What is the time?"
             </button>
@@ -336,7 +356,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
                 setTestPrompt("What is today's date?");
                 handleRunBenchmark("What is today's date?");
               }}
-              className="px-2.5 py-1 bg-purple-950/70 border border-purple-800 text-purple-300 rounded-md hover:bg-purple-900"
+              className="px-2.5 py-1 bg-purple-950/70 border border-purple-500/60 text-purple-300 rounded-md hover:bg-purple-900 shadow-[0_0_8px_rgba(168,85,247,0.25)]"
             >
               Test "Today's Date"
             </button>
@@ -353,13 +373,13 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
                 if (e.key === 'Enter') handleRunBenchmark();
               }}
               placeholder="Enter any prompt to benchmark against active training rules (e.g. 'What is the time?')..."
-              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 pr-10"
+              className="w-full bg-slate-950 border border-indigo-500/40 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_12px_rgba(6,182,212,0.35)] pr-10"
             />
           </div>
           <button
             onClick={() => handleRunBenchmark()}
             disabled={isTesting || !testPrompt.trim()}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all shrink-0"
+            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 border border-indigo-300 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(99,102,241,0.5)] transition-all shrink-0"
           >
             {isTesting ? (
               <>
@@ -368,7 +388,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5" />
+                <Play className="w-3.5 h-3.5 fill-white" />
                 <span>Run Benchmark</span>
               </>
             )}
@@ -377,7 +397,7 @@ export const TrainingView: React.FC<TrainingViewProps> = ({ onSendToChat }) => {
 
         {/* Benchmark Results */}
         {testResult && (
-          <div className="mt-4 bg-slate-950 border border-indigo-900/40 rounded-xl p-4.5 space-y-3.5 text-xs">
+          <div className="mt-4 bg-slate-950/90 border-2 border-indigo-500/60 rounded-xl p-4.5 space-y-3.5 text-xs shadow-[0_0_20px_rgba(99,102,241,0.25)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-300">Rule Match:</span>

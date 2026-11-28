@@ -15,7 +15,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { claraApi } from '../../services/claraApi';
-import { processAndOptimizeImage } from '../../utils/imageOptimizer';
+import { processAndOptimizeImage, rasterizeSvgToDataUrl } from '../../utils/imageOptimizer';
 import { MediaPermissionGuideModal } from '../MediaPermissionGuideModal';
 
 interface VisionViewProps {
@@ -23,7 +23,12 @@ interface VisionViewProps {
 }
 
 export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
-  const [selectedImage, setSelectedImage] = useState<{ base64: string; mimeType: string; fileName: string } | null>(null);
+  const [selectedImages, setSelectedImages] = useState<Array<{ base64: string; mimeType: string; fileName: string }>>([]);
+  const selectedImage = selectedImages[0] || null;
+  const setSelectedImage = (img: { base64: string; mimeType: string; fileName: string } | null) => {
+    setSelectedImages(img ? [img] : []);
+  };
+
   const [visionMode, setVisionMode] = useState<'full' | 'ocr' | 'ui' | 'objects'>('full');
   const [customPrompt, setCustomPrompt] = useState('Perform a full detailed breakdown: OCR all text, identify objects and UI elements, analyze layout, and give proactive insights.');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -56,46 +61,14 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
     }
   ];
 
-  const handleProcessFile = async (file: File) => {
-    setIsOptimizing(true);
-    setUploadError(null);
-    try {
-      const optimized = await processAndOptimizeImage(file);
-      setSelectedImage({
-        base64: optimized.base64,
-        mimeType: optimized.mimeType,
-        fileName: optimized.fileName,
-      });
-      setAnalysisResult(null);
-    } catch (err: any) {
-      console.error('Vision upload error:', err);
-      setUploadError(err.message || 'Gallery ya camera access me error aaya.');
-      setIsPermissionGuideOpen(true);
-    } finally {
-      setIsOptimizing(false);
-    }
-  };
+  const handleAnalyze = async (imageTargets?: Array<{ base64: string; mimeType: string; fileName: string }> | { base64: string; mimeType: string; fileName: string }) => {
+    const targets = Array.isArray(imageTargets)
+      ? imageTargets
+      : imageTargets
+      ? [imageTargets]
+      : selectedImages;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleProcessFile(file);
-    }
-    e.target.value = '';
-  };
-
-  const handleLoadSample = (sample: typeof sampleImages[0]) => {
-    const base64 = `data:image/svg+xml;base64,${btoa(sample.svg)}`;
-    setSelectedImage({
-      base64,
-      mimeType: 'image/svg+xml',
-      fileName: sample.fileName,
-    });
-    setAnalysisResult(null);
-  };
-
-  const handleAnalyze = async () => {
-    if (!selectedImage) return;
+    if (!targets || targets.length === 0) return;
     setIsAnalyzing(true);
     setAnalysisResult(null);
 
@@ -109,8 +82,13 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
         promptText = 'Identify all physical objects, people, diagrams, and components in this scene with coordinate context.';
       }
 
-      const res = await claraApi.analyzeImage(selectedImage, promptText, visionMode);
-      setAnalysisResult(res.analysis);
+      if (targets.length > 1) {
+        const res = await claraApi.analyzeImages(targets, promptText, visionMode);
+        setAnalysisResult(res.analysis);
+      } else {
+        const res = await claraApi.analyzeImage(targets[0], promptText, visionMode);
+        setAnalysisResult(res.analysis);
+      }
     } catch (err: any) {
       setAnalysisResult(`Vision Analysis Error: ${err.message || 'Image processing failed'}`);
     } finally {
@@ -118,23 +96,86 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
     }
   };
 
+  const handleProcessFiles = async (files: File[]) => {
+    if (!files || files.length === 0) return;
+    setIsOptimizing(true);
+    setUploadError(null);
+    try {
+      const processed: Array<{ base64: string; mimeType: string; fileName: string }> = [];
+      for (const file of files.slice(0, 5)) {
+        const optimized = await processAndOptimizeImage(file);
+        processed.push({
+          base64: optimized.base64,
+          mimeType: optimized.mimeType,
+          fileName: optimized.fileName,
+        });
+      }
+      setSelectedImages(processed);
+      setAnalysisResult(null);
+      // Auto-start analysis immediately without delay
+      handleAnalyze(processed);
+    } catch (err: any) {
+      console.error('Vision upload error:', err);
+      setUploadError(err.message || 'Gallery ya camera access me error aaya.');
+      setIsPermissionGuideOpen(true);
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
+  const handleProcessFile = async (file: File) => {
+    handleProcessFiles([file]);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, 5);
+    if (files.length > 0) {
+      handleProcessFiles(files);
+    }
+    e.target.value = '';
+  };
+
+  const handleLoadSample = async (sample: typeof sampleImages[0]) => {
+    try {
+      const pngBase64 = await rasterizeSvgToDataUrl(sample.svg, 800, 500);
+      const imgData = {
+        base64: pngBase64,
+        mimeType: 'image/png' as const,
+        fileName: sample.fileName.replace(/\.svg$/, '.png'),
+      };
+      setSelectedImage(imgData);
+      setAnalysisResult(null);
+      handleAnalyze(imgData);
+    } catch {
+      const base64 = `data:image/svg+xml;base64,${btoa(sample.svg)}`;
+      const imgData = {
+        base64,
+        mimeType: 'image/jpeg' as const,
+        fileName: sample.fileName,
+      };
+      setSelectedImage(imgData);
+      setAnalysisResult(null);
+      handleAnalyze(imgData);
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
       
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-sm">
+      {/* Header Banner with Neon Glowing Lightning Boundary */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/90 border border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.22)] rounded-2xl p-5">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-indigo-950 border border-indigo-700/60 flex items-center justify-center text-indigo-400">
-            <Camera className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-indigo-950 border border-indigo-400/70 shadow-[0_0_12px_rgba(99,102,241,0.5)] flex items-center justify-center text-cyan-300">
+            <Camera className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white">Multimodal Vision & Photo Analysis</h2>
-              <span className="text-xs text-indigo-300 bg-indigo-950/80 border border-indigo-800 px-2 py-0.5 rounded font-mono">
+              <h2 className="text-lg font-bold text-white tracking-wide">Multimodal Vision & Photo Analysis</h2>
+              <span className="text-xs text-cyan-300 bg-cyan-950/80 border border-cyan-500/80 shadow-[0_0_8px_rgba(6,182,212,0.3)] px-2.5 py-0.5 rounded font-mono font-semibold">
                 Multimodal AI
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Deep photo inspection, OCR text reading, object recognition, diagram parsing, and proactive insights.
             </p>
           </div>
@@ -142,7 +183,7 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="text-slate-400">Vision Model:</span>
-          <span className="font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/80 px-2.5 py-1 rounded">
+          <span className="font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-500/80 shadow-[0_0_10px_rgba(16,185,129,0.3)] px-2.5 py-1 rounded font-semibold">
             gemini-3.8-flash (Multimodal)
           </span>
         </div>
@@ -158,6 +199,7 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
             ref={fileInputRef}
             onChange={handleFileChange}
             accept="image/*"
+            multiple
             className="hidden"
           />
 
@@ -172,7 +214,7 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
 
           {/* Upload Error Alert */}
           {uploadError && (
-            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-xs animate-shake">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-rose-950/70 border border-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.4)] text-rose-200 text-xs animate-shake">
               <div className="flex items-center gap-2 min-w-0">
                 <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
                 <span className="truncate">{uploadError}</span>
@@ -187,15 +229,15 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
             </div>
           )}
 
-          {/* Upload Dropzone */}
+          {/* Upload Dropzone with Neon Glowing Lightning Boundary */}
           <div 
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-5 text-center cursor-pointer transition-colors bg-slate-900/40 hover:bg-slate-900/70 group"
+            className="border-2 border-dashed border-cyan-500/50 hover:border-cyan-400 shadow-[0_0_18px_rgba(6,182,212,0.18)] hover:shadow-[0_0_26px_rgba(6,182,212,0.35)] rounded-2xl p-5 text-center cursor-pointer transition-all bg-slate-900/60 hover:bg-slate-900/90 group"
           >
-            <div className="w-12 h-12 rounded-xl bg-indigo-950/60 border border-indigo-800/60 flex items-center justify-center text-indigo-400 mx-auto mb-2.5 group-hover:scale-105 transition-transform">
+            <div className="w-12 h-12 rounded-xl bg-indigo-950/80 border border-cyan-400/60 shadow-[0_0_10px_rgba(6,182,212,0.35)] flex items-center justify-center text-cyan-300 mx-auto mb-2.5 group-hover:scale-105 transition-transform">
               <Upload className="w-6 h-6" />
             </div>
-            <div className="font-semibold text-sm text-slate-200">
+            <div className="font-semibold text-sm text-slate-100 group-hover:text-cyan-200 transition-colors">
               {isOptimizing ? 'Optimizing image...' : 'Click to select photo from gallery'}
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -223,25 +265,45 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
             </button>
           </div>
 
-          {/* Staged Image Card */}
-          {selectedImage && (
+          {/* Staged Image Card (Supports Multi-Photos) */}
+          {selectedImages.length > 0 && (
             <div className="bg-slate-900/90 border border-indigo-700/60 rounded-2xl p-3 space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-300">
-                <span className="font-semibold truncate max-w-[200px]">📷 {selectedImage.fileName}</span>
+                <span className="font-semibold truncate max-w-[220px]">
+                  📷 {selectedImages.length > 1 ? `${selectedImages.length} Photos Selected` : selectedImages[0].fileName}
+                </span>
                 <button
-                  onClick={() => { setSelectedImage(null); setAnalysisResult(null); setUploadError(null); }}
+                  onClick={() => { setSelectedImages([]); setAnalysisResult(null); setUploadError(null); }}
                   className="text-slate-400 hover:text-white p-1"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-h-56 flex items-center justify-center">
-                <img 
-                  src={selectedImage.base64} 
-                  alt="Selected" 
-                  className="max-h-56 w-auto object-contain"
-                />
-              </div>
+
+              {selectedImages.length > 1 ? (
+                <div className="grid grid-cols-3 gap-2">
+                  {selectedImages.map((img, idx) => (
+                    <div key={idx} className="relative rounded-lg overflow-hidden border border-slate-800 bg-slate-950 h-20 shadow-sm">
+                      <img 
+                        src={img.base64} 
+                        alt={img.fileName} 
+                        className="w-full h-full object-cover" 
+                      />
+                      <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-slate-950/80 text-[9px] font-mono text-indigo-300">
+                        #{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-h-56 flex items-center justify-center">
+                  <img 
+                    src={selectedImages[0].base64} 
+                    alt="Selected" 
+                    className="max-h-56 w-auto object-contain"
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -265,10 +327,10 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
         <div className="lg:col-span-7 space-y-4">
           
           {/* Analysis Mode Selector */}
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
-            <div className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Select Vision Analysis Mode:</span>
+          <div className="bg-slate-900/90 border border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.22)] rounded-2xl p-4 space-y-3">
+            <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-white">Select Vision Analysis Mode:</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -285,12 +347,12 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
                     onClick={() => setVisionMode(m.id as any)}
                     className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                       visionMode === m.id
-                        ? 'bg-indigo-950 border-indigo-500 text-white shadow-sm'
-                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-indigo-950/90 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.45)]'
+                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                     }`}
                   >
-                    <Icon className="w-4 h-4 text-indigo-400" />
-                    <span className="font-medium text-[11px]">{m.label}</span>
+                    <Icon className="w-4 h-4 text-cyan-400" />
+                    <span className="font-semibold text-[11px]">{m.label}</span>
                   </button>
                 );
               })}
@@ -298,20 +360,20 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
 
             {/* Prompt input */}
             <div className="space-y-1.5 pt-1">
-              <label className="text-[11px] text-slate-400">Custom Visual Prompt:</label>
+              <label className="text-[11px] text-slate-300 font-medium">Custom Visual Prompt:</label>
               <input
                 type="text"
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                className="w-full bg-slate-950 border border-indigo-500/40 rounded-xl px-3 py-2 text-xs text-slate-100 shadow-[0_0_10px_rgba(99,102,241,0.15)] focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all"
               />
             </div>
 
             {/* Run Analysis Action Button */}
             <button
-              onClick={handleAnalyze}
+              onClick={() => handleAnalyze()}
               disabled={!selectedImage || isAnalyzing}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs transition-colors disabled:opacity-40 flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-semibold text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2 shadow-[0_0_16px_rgba(6,182,212,0.45)] border border-cyan-400/50 active:scale-95"
             >
               {isAnalyzing ? (
                 <>
@@ -327,24 +389,24 @@ export const VisionView: React.FC<VisionViewProps> = ({ onSendToChat }) => {
             </button>
           </div>
 
-          {/* Analysis Result Card */}
+          {/* Analysis Result Card with Neon Glowing Lightning Boundary */}
           {analysisResult && (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
-                <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
+            <div className="bg-slate-900/95 border border-emerald-500/70 shadow-[0_0_24px_rgba(16,185,129,0.3)] rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs border-b border-emerald-900/40 pb-2">
+                <span className="font-semibold text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   Verified Multimodal Vision Breakdown
                 </span>
                 <button
                   onClick={() => onSendToChat(customPrompt, selectedImage)}
-                  className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 text-[11px]"
+                  className="text-cyan-300 hover:text-cyan-200 flex items-center gap-1 text-[11px] font-semibold"
                 >
                   <span>Open in Chat Timeline</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="prose prose-invert prose-sm max-w-none break-words whitespace-pre-wrap leading-relaxed text-xs text-slate-200">
+              <div className="prose prose-invert prose-sm max-w-none break-words whitespace-pre-wrap leading-relaxed text-xs text-slate-100">
                 {analysisResult}
               </div>
             </div>

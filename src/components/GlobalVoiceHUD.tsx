@@ -28,7 +28,7 @@ export const GlobalVoiceHUD: React.FC<GlobalVoiceHUDProps> = ({
   return (
     <aside 
       aria-label="Clara Voice Assistant"
-      className="fixed bottom-4 right-4 z-50 max-w-sm sm:max-w-md w-[calc(100vw-2rem)] bg-slate-900/95 border border-indigo-700/60 shadow-2xl shadow-indigo-950/60 rounded-2xl backdrop-blur-xl p-4 transition-all animate-fade-in"
+      className="fixed bottom-4 right-4 z-50 max-w-sm sm:max-w-md w-[calc(100vw-2rem)] bg-slate-900/95 border-2 border-indigo-500/70 shadow-[0_0_28px_rgba(99,102,241,0.45),inset_0_0_12px_rgba(6,182,212,0.15)] rounded-2xl backdrop-blur-xl p-4 transition-all animate-fade-in"
     >
       <div className="flex items-center justify-between pb-2 border-b border-slate-800">
         <div className="flex items-center gap-2">

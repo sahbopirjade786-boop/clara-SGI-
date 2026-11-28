@@ -88,19 +88,22 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
     <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
       
       {/* Overview Card */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/90 border-2 border-purple-500/60 rounded-2xl p-5 shadow-[0_0_24px_rgba(168,85,247,0.3)]">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-purple-950 border border-purple-700/60 flex items-center justify-center text-purple-400">
-            <Volume2 className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-purple-950/90 border-2 border-purple-400/80 flex items-center justify-center text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.5)]">
+            <Volume2 className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white">Master 2: ClaraVoice</h2>
-              <span className="text-xs text-purple-400 bg-purple-950/80 border border-purple-800 px-2 py-0.5 rounded font-mono">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <span>Master 2: ClaraVoice</span>
+                <span className="w-2 h-2 rounded-full bg-purple-400 animate-ping" />
+              </h2>
+              <span className="text-xs text-purple-300 bg-purple-950/90 border border-purple-400/80 px-2 py-0.5 rounded font-mono shadow-[0_0_10px_rgba(168,85,247,0.4)]">
                 Functions 16–30
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Continuous "Hey Clara" wake-word detection, studio-grade cloud TTS & duplex speech pipeline.
             </p>
           </div>
@@ -109,9 +112,9 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={toggleWakeWord}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all ${
               isWakeWordEnabled
-                ? 'bg-emerald-950/80 border-emerald-600 text-emerald-300'
+                ? 'bg-emerald-950/90 border-2 border-emerald-400 text-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.45)]'
                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
             }`}
           >
@@ -134,7 +137,7 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         
         {/* Wake-Word & Audio Listener */}
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="bg-slate-900/90 border-2 border-emerald-500/50 rounded-2xl p-5 space-y-3 shadow-[0_0_22px_rgba(16,185,129,0.22)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
               <Radio className="w-4 h-4 text-emerald-400" />
@@ -151,14 +154,14 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
             Listens continuously for <strong>"Hey Clara"</strong> or <strong>"Clara"</strong>, captures spoken commands, and routes directly to ClaraBrain without interrupting your current tab.
           </p>
 
-          <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-xl space-y-2 text-xs">
+          <div className="p-3 bg-slate-950/80 border border-emerald-500/30 rounded-xl space-y-2 text-xs shadow-[0_0_10px_rgba(16,185,129,0.15)]">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">Microphone Permission:</span>
               <span className="font-mono text-emerald-400 font-medium">Ready / Active</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-400">Web Speech STT:</span>
-              <span className="font-mono text-indigo-400">en-IN (Indian English / Code-Switching)</span>
+              <span className="font-mono text-indigo-300">en-IN (Indian English / Code-Switching)</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-400">Wake Word Trigger Phrase:</span>
@@ -169,7 +172,7 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
           <div className="grid grid-cols-2 gap-2 pt-1">
             <button
               onClick={() => soundEngine.playWakeChime()}
-              className="py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+              className="py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-slate-700"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
               <span>Chime Tone</span>
@@ -177,7 +180,7 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
             <button
               onClick={handleStartLiveVoiceTest}
               disabled={isLiveListening}
-              className="py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+              className="py-2 bg-indigo-600 hover:bg-indigo-500 border border-indigo-400 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shadow-[0_0_12px_rgba(99,102,241,0.4)]"
             >
               <Mic className="w-3.5 h-3.5" />
               <span>{isLiveListening ? 'Listening...' : 'Live Voice Test'}</span>
@@ -207,7 +210,7 @@ export const VoiceView: React.FC<VoiceViewProps> = ({
         </div>
 
         {/* Studio-Grade TTS Voice Persona & Bluetooth */}
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="bg-slate-900/90 border-2 border-purple-500/50 rounded-2xl p-5 space-y-3 shadow-[0_0_22px_rgba(168,85,247,0.22)]">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
             <Volume2 className="w-4 h-4 text-purple-400" />
             <span>Studio-Grade Cloud TTS Voices</span>
